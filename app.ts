@@ -35,7 +35,7 @@ interface HassCustomDeviceData {
   uuid?: string;
 }
 
-const VERSION = "2.1.6";
+const VERSION = "2.1.7";
 
 class RequestResponseHandler<T extends keyof Requests> {
   _deviceManager?: smarthome.DeviceManager;
@@ -181,7 +181,6 @@ class RequestResponseHandler<T extends keyof Requests> {
       if (
         !isRetry &&
         [
-          Intents.IDENTIFY,
           Intents.PROXY_SELECTED,
           Intents.REACHABLE_DEVICES,
           Intents.QUERY,
@@ -318,7 +317,31 @@ app
       );
     }
 
-    return await handler.forwardRequest("");
+    // A SYNC cached from before Home Assistant 0.111 has no uuid in customData.
+    const id = customData.uuid || deviceToIdentify.mdnsScanData.txt.uuid;
+    if (!id) {
+      throw handler.createError(
+        ErrorCode.DEVICE_NOT_IDENTIFIED,
+        "No instance UUID"
+      );
+    }
+
+    // Answered here, as Cast shell 3.80 rejects a send without a device ID.
+    const response = handler.createResponse({
+      device: {
+        id,
+        isLocalOnly: true,
+        isProxy: true,
+        deviceInfo: {
+          hwVersion: "UNKNOWN_HW_VERSION",
+          manufacturer: "Home Assistant",
+          model: "Home Assistant",
+          swVersion: handler.haVersion || "UNKNOWN_SW_VERSION",
+        },
+      },
+    });
+    handler.logMessage("Response", response);
+    return response;
   })
   // Intents targeting the proxy device
   // This used to fix things, in June 2022 it breaks things?
