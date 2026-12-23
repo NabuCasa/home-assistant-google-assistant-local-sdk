@@ -317,7 +317,7 @@ app
       );
     }
 
-    // Older Home Assistant versions, or an old SYNC, have no uuid in customData.
+    // A SYNC cached from before Home Assistant 0.111 has no uuid in customData.
     const id = customData.uuid || deviceToIdentify.mdnsScanData.txt.uuid;
     if (!id) {
       throw handler.createError(
@@ -326,7 +326,7 @@ app
       );
     }
 
-    // Answered here, as newer Cast firmware can't send without a device ID.
+    // Answered here, as Cast shell 3.80 rejects a send without a device ID.
     const response = handler.createResponse({
       device: {
         id,
